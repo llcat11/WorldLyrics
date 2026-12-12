@@ -105,12 +105,12 @@ internal sealed class SettingsUi(Configuration c, LyricLibrary library, WorldSce
             if (ImGui.Button(frozen ? "已冻结 · 点击解冻" : "冻结")) toggleFreeze();
             if (playback.Track is { } t)
             {
-                ImGui.TextWrapped($"外部 SMTC · {t.Title} — {t.Artist}");
+                ImGui.TextWrapped($"当前播放 · {t.Title} — {t.Artist}");
                 ImGui.TextWrapped($"{t.Album}  ·  {t.App}");
             }
             else
             {
-                ImGui.TextWrapped("提示：推荐使用网易云网页版（或 Spotify / QQ 音乐等）；网易云 PC 客户端 3.x 默认不推送播放信息，识别不到可换网页版或搭配 BetterNCM 的 SMTC 插件。");
+                ImGui.TextWrapped("提示：网易云 PC 客户端 3.0+ 可直接读取；也可使用网易云网页版（或 Spotify / QQ 音乐等）。若都识别不到，可搭配 BetterNCM 的 SMTC 插件。");
             }
             string duration = playback.Duration > 0 ? $" / {Time(playback.Duration)}" : "";
             ImGui.TextWrapped($"{playback.Status}  {Time(playback.Position)}{duration}  ·  {source}");
@@ -283,7 +283,10 @@ internal sealed class SettingsUi(Configuration c, LyricLibrary library, WorldSce
                     changed |= ImGui.Checkbox("查询 LRCLIB", ref c.UseLrclib);
                     changed |= ImGui.Checkbox("允许网易云公开接口（听中文歌或需要翻译建议勾选）", ref c.UseNetEase);
                     changed |= ImGui.Checkbox("允许 QQ 音乐公开接口（用 QQ 音乐客户端或听腾讯曲库建议勾选）", ref c.UseQqMusic);
-                    ImGui.TextWrapped("播放器提示：推荐使用网易云网页版（Edge/Chrome），或 Spotify、Apple Music、QQ 音乐。网易云 PC 客户端 3.x 默认不推送播放信息，识别不到请换网页版或搭配 BetterNCM 的 SMTC 插件（如 InfLink-rs）。");
+                    changed |= ImGui.Checkbox("读取网易云 PC 客户端播放状态（cloudmusic.elog）", ref c.UseNeteaseClient);
+                    if (c.UseNeteaseClient)
+                        ImGui.TextWrapped("直接读取网易云 3.0+ 客户端的本地播放日志，无需 BetterNCM，支持暂停、拖动进度和歌曲 ID 精确匹配；日志不可用时自动回退到 SMTC。歌词仍来自本地 LRC 或上方已勾选的在线来源，客户端的歌曲 ID 会用于精确取词。");
+                    ImGui.TextWrapped("播放器提示：支持网易云 PC 客户端、网易云网页版（Edge/Chrome）、Spotify、Apple Music、QQ 音乐；其他客户端需向系统发布 SMTC 媒体会话。");
                     Section("歌词显示与同步");
                     changed |= ImGui.Checkbox("显示翻译行", ref c.Translation);
                     changed |= ImGui.SliderInt("SMTC 偏移 (ms，正值提前)", ref c.OffsetMs, -5000, 5000);

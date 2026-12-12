@@ -119,7 +119,7 @@ public sealed class Plugin : IDalamudPlugin
         gallery = new(config.Gallery, provider, log);
         ui = new(config, library, scene, fonts, particles, gallery.Ui);
         sources = ReadSources();
-        media = new(log);
+        media = new(log, () => config.UseNeteaseClient);
         ipc = new(pi, config, configDirectory, () => media.Current, OnLyricsHeartbeat, onBoardYieldChanged: null);
         if (!configCorruptNeedsBackup && migrated) TrySaveConfig();
 

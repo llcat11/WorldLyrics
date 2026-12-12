@@ -14,13 +14,20 @@ internal sealed class MediaMonitor : IDisposable
     private readonly CancellationTokenSource stop = new();
     private readonly SemaphoreSlim signal = new(0, 1);
     private readonly Task worker;
+    private readonly NeteaseElog netease;
     private volatile Playback snapshot = Playback.Idle("正在连接 SMTC");
     public Playback Current => snapshot;
-    public MediaMonitor(Dalamud.Plugin.Services.IPluginLog? log = null)
+    public MediaMonitor(Dalamud.Plugin.Services.IPluginLog? log = null, Func<bool>? neteaseEnabled = null)
     {
         this.log = log;
+        netease = new(neteaseEnabled ?? (() => true), log);
         worker = Task.Run(Run);
     }
+
+    internal static bool IsNeteaseApp(string? app) =>
+        !string.IsNullOrEmpty(app) &&
+        (app.Contains("cloudmusic", StringComparison.OrdinalIgnoreCase) ||
+         app.Contains("netease", StringComparison.OrdinalIgnoreCase));
 
     private void Wake(object? sender, object args)
     {
@@ -160,7 +167,11 @@ internal sealed class MediaMonitor : IDisposable
                         subTimeline = true;
                     }
                 }
-                if (session == null) snapshot = Playback.Idle("等待媒体会话");
+                if (session == null)
+                {
+                    var client = netease.Current;
+                    snapshot = client.Track != null ? client : Playback.Idle("等待媒体会话");
+                }
                 else
                 {
                     if (Interlocked.Exchange(ref dirty, 0) != 0 || Stopwatch.GetElapsedTime(lastMetadata).TotalSeconds >= 4)
@@ -201,7 +212,14 @@ internal sealed class MediaMonitor : IDisposable
                     }
                     // When a client repeats the same timeline on pause/resume, freeze/resume our estimate.
                     previous = raw;
-                    snapshot = new(track, playing, position, length, rate, stamp, info.PlaybackStatus.ToString(), revision);
+                    var smtc = new Playback(track, playing, position, length, rate, stamp, info.PlaybackStatus.ToString(), revision);
+                    // NetEase's own SMTC session often carries a stale or empty timeline, so prefer
+                    // the local playback log whenever the current session belongs to NetEase, and
+                    // fall back to it when no SMTC session is actively playing.
+                    var client = netease.Current;
+                    bool useClient = client.Track != null &&
+                        (IsNeteaseApp(session.SourceAppUserModelId) || !playing);
+                    snapshot = useClient ? client : smtc;
                 }
                 await signal.WaitAsync(500, token).ConfigureAwait(false);
             }
@@ -237,6 +255,7 @@ internal sealed class MediaMonitor : IDisposable
         stop.Cancel();
         // No UI-thread continuation and no callbacks into Dalamud during teardown.
         worker.GetAwaiter().GetResult();
+        netease.Dispose();
         stop.Dispose();
     }
 }

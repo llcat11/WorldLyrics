@@ -16,10 +16,10 @@ WorldLyrics places synchronized lyrics along your path in Final Fantasy XIV. Eac
 
 ### 播放器和歌词
 
-- **网易云音乐与其他播放器**　插件通过 Windows 系统媒体控制（SMTC）读取当前曲目与时间轴。浏览器网页版（Edge / Chrome / Firefox）、Spotify、Apple Music、QQ 音乐可直接识别；网易云音乐 PC 客户端 3.x 若未内置系统媒体推送，可使用网页版或搭配 BetterNCM 的 SMTC 插件（如 `InfLink-rs`）开启后切一次歌即可识别。
+- **网易云音乐与其他播放器**　插件优先读取网易云音乐 PC 客户端 3.0+ 的本地 `cloudmusic.elog`，无需 BetterNCM，可获取曲目、songId、暂停与拖动进度；其余播放器通过 Windows 系统媒体控制（SMTC）读取当前曲目与时间轴，浏览器网页版（Edge / Chrome / Firefox）、Spotify、Apple Music、QQ 音乐可直接识别。日志不可用时可回退到网易云网页版或搭配 BetterNCM 的 SMTC 插件（如 `InfLink-rs`）。可在「音乐与歌词」页关闭客户端日志读取。
 - **进度校正**　插件用 SMTC 的位置和最后更新时间校准，并在两次上报间按播放速率用单调时钟推算。暂停时停止推进，拖动进度条时重新定位。偏移范围为 ±5000 ms，正数让歌词提前出现。
 - **本地 LRC**　在「音乐与歌词」中查看默认目录或填写自选目录。保存 UTF-8 编码的 `艺术家 - 曲名.lrc` 或 `曲名.lrc`，前者优先。中文翻译用同名的 `.zh.lrc`，按时间戳对齐。Windows 文件名中的非法字符替换成下划线。放入文件后点击「重新读取当前歌词」即可生效。
-- **在线来源**　本地文件优先，可选在线来源包括 LRCLIB（默认开）、网易云和 QQ 音乐公开接口（均默认关）。QQ 音乐播放时优先查询已启用的 QQ 音乐接口。在线查询会将匹配所需的歌曲信息发给相应服务。若未获取歌词，时长修正超过 2 秒时最多重查两次，空结果也会有限退避重试两次。各来源先按原严格时长匹配，曲名和歌手一致时可回退到相差 15 秒以内的最近版本。插件识别纯音乐标记，支持双语歌词并处理请求限流，检索失败时使用纯音乐展示设置。关闭全部三个在线来源后仅检索本地文件。[LRCLIB API](https://lrclib.net/docs)
+- **在线来源**　本地文件优先，可选在线来源包括 LRCLIB（默认开）、网易云和 QQ 音乐公开接口（均默认关）。QQ 音乐播放时优先查询已启用的 QQ 音乐接口，网易云客户端播放时优先使用日志中的 songId 精确取词并优先查询网易云来源。在线查询会将匹配所需的歌曲信息发给相应服务。若未获取歌词，时长修正超过 2 秒时最多重查两次，空结果也会有限退避重试两次。各来源先按原严格时长匹配，曲名和歌手一致时可回退到相差 15 秒以内的最近版本。插件识别纯音乐标记，支持双语歌词并处理请求限流，检索失败时使用纯音乐展示设置。关闭全部三个在线来源后仅检索本地文件。[LRCLIB API](https://lrclib.net/docs)
 - **缓存**　成功匹配的在线结果保存在插件配置目录的 `lyrics-cache` 中，最多 256 项，有效期 30 天。在「音乐与歌词」点击「清理歌词缓存」可手动删除旧缓存，本地 LRC 和当前显示的歌词会保留。可选择 Windows 字体，也可将单个不超过 30 MiB 的 TTF / OTF 放入插件配置目录的 `fonts/` 顶层，在「字体与双语排版」刷新后选择带 `[本地]` 前缀的字体。位图按需生成，纹理缓存上限为 32 项、32 MiB，普通换曲与卸载时释放，飞散结束后解除对应纹理的占用。
 - **氛围模式**　支持 `{title}`、`{artist}`、`{album}`。首次识别后显示标题，默认每 32 秒或累计移动 75 米重现一次。可分别关闭重现、移动触发及氛围星光。「纯音乐展示模式」默认仅显示曲名。「仅飘图案」和「曲名 + 图案」复用世界空间的生成、动效与碰撞设置。图案默认每 4.5 秒生成一次，尺寸为当前字号的 1.5 倍，可跟随字幕粒子、随机或指定内置形状，也可选择 `particles/` 中的 PNG。
 
@@ -106,10 +106,10 @@ Use 64-bit Windows with XIVLauncherCN and Dalamud **15.0.4.2 / API 15**. Buildin
 
 ### Playback and lyric sources
 
-- Enable **SMTC / system media controls** under General → System in the NetEase Cloud Music desktop client and switch tracks once. Check the detected track and time in settings. QQ Music, Spotify and browsers work when they publish the current Windows media session.
+- NetEase Cloud Music 3.0+ is read directly from its local `cloudmusic.elog` playback log (no BetterNCM required): track, song id, pause state and seeks. Other players publish through **SMTC / system media controls**; QQ Music, Spotify, Apple Music and browsers work when they expose the current Windows media session. If the log is unavailable the plugin falls back to NetEase's SMTC session. The client log reader can be switched off in the music and lyrics tab.
 - SMTC events update the track, playback state and timeline. LastUpdatedTime and a monotonic clock interpolate sparse reports at the player's playback rate. Adjust synchronization by up to 5000 ms in either direction. Positive values show lines earlier.
 - Place UTF-8 `Artist - Title.lrc` or `Title.lrc` in the local folder shown in settings. Replace invalid Windows filename characters with underscores. An optional matching `.zh.lrc` supplies translations at the same timestamps. Use the reload button after editing files.
-- Local LRC files take priority. Online sources include LRCLIB (on by default) and the optional NetEase and QQ Music public APIs (both off by default). When QQ Music is the player, its API is queried first if enabled. Online providers receive the song metadata needed for lookup. Successful matches are cached for 30 days, up to 256 entries. Use the clear-cache button in the music and lyrics tab to remove cached results. Local LRC files and the current lyrics stay available. Switch all three providers off for local-only use.
+- Local LRC files take priority. Online sources include LRCLIB (on by default) and the optional NetEase and QQ Music public APIs (both off by default). When QQ Music is the player, its API is queried first if enabled. When the NetEase client is playing, its song id is used for an exact lyric lookup and the NetEase provider is queried first. Online providers receive the song metadata needed for lookup. Successful matches are cached for 30 days, up to 256 entries. Use the clear-cache button in the music and lyrics tab to remove cached results. Local LRC files and the current lyrics stay available. Switch all three providers off for local-only use.
 - With instrumental or missing timed lyrics, the title card accepts `{title}`, `{artist}` and `{album}`. By default it reappears after 32 seconds or 75 m of accumulated travel. The instrumental tab offers titles, pattern cards, or both. Cards use the lyric placement and collision settings. The default interval is 4.5 seconds and the default scale is 1.5×.
 
 ### 3D effects and Group Pose
@@ -171,7 +171,7 @@ Push a `vMAJOR.MINOR.PATCH` tag to build with pinned CN references. GitHub Actio
 
 | Path | Responsibility |
 | --- | --- |
-| `Media/` | Windows SMTC session events and playback timeline |
+| `Media/` | Windows SMTC session events, the NetEase client playback log and the merged playback timeline |
 | `Lyrics/` | LRC parsing, bilingual timestamps, asynchronous providers and disk cache |
 | `Rendering/` | System and private fonts, layered text rasterization, RGBA texture LRU, world anchors, clipped planes and projected stars |
 | `Plugin.cs` | Dalamud lifecycle, current-line selection, title repeats and scene resets |
@@ -182,4 +182,4 @@ Push a `vMAJOR.MINOR.PATCH` tag to build with pinned CN references. GitHub Actio
 
 WorldLyrics 是独立的纯视觉娱乐插件。效果仅在本机显示。项目代码使用 MIT 许可，字体、音乐和歌词的权利归各自权利人所有。WorldLyrics 与 Square Enix 及音乐服务商无隶属关系。
 
-WorldLyrics is an independent visual entertainment plugin. Its effects are visible only on the local client. Project code is MIT-licensed. Music, lyrics and fonts remain the property of their respective rights holders. WorldLyrics is unaffiliated with Square Enix or the music providers. [MIT license](LICENSE) · [C#/WinRT](https://github.com/microsoft/CsWinRT)
+WorldLyrics is an independent visual entertainment plugin. Its effects are visible only on the local client. Project code is MIT-licensed. Music, lyrics and fonts remain the property of their respective rights holders. WorldLyrics is unaffiliated with Square Enix or the music providers. [MIT license](LICENSE) · [C#/WinRT](https://github.com/microsoft/CsWinRT) · The NetEase log decoding table is adapted from the MIT-licensed [netease-cloudmusic-detector-py](https://github.com/YouRanCoder/netease-cloudmusic-detector-py) and [dsh-pet-qqmusic](https://github.com/344272586-sketch/dsh-pet-qqmusic).

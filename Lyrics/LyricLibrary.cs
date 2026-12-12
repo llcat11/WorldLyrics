@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -45,7 +46,9 @@ internal sealed class LyricLibrary : IDisposable
 
         string[] providers = IsQqMusicApp(track.App)
             ? ["QQ 音乐", "LRCLIB", "网易云"]
-            : ["LRCLIB", "网易云", "QQ 音乐"];
+            : IsNeteaseApp(track.App)
+                ? ["网易云", "LRCLIB", "QQ 音乐"]
+                : ["LRCLIB", "网易云", "QQ 音乐"];
         foreach (string provider in providers)
         {
             bool enabled = provider switch
@@ -243,6 +246,11 @@ internal sealed class LyricLibrary : IDisposable
 
     internal static bool IsQqMusicApp(string? app) =>
         !string.IsNullOrEmpty(app) && app.Contains("QQMusic", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsNeteaseApp(string? app) =>
+        !string.IsNullOrEmpty(app) &&
+        (app.Contains("cloudmusic", StringComparison.OrdinalIgnoreCase) ||
+         app.Contains("netease", StringComparison.OrdinalIgnoreCase));
 
     private async Task<JsonDocument?> Fetch(string url, CancellationToken token, string? postJson = null, string? referer = null)
     {
@@ -511,6 +519,11 @@ internal sealed class LyricLibrary : IDisposable
 
     private async Task<Stored?> FromNetEase(Track track, double duration, CancellationToken token)
     {
+        if (long.TryParse(track.Id, NumberStyles.None, CultureInfo.InvariantCulture, out long exactId) && exactId > 0)
+        {
+            var direct = await FetchNetEaseLyric(exactId, token).ConfigureAwait(false);
+            if (direct != null && HasUsableLyrics(direct, token)) return direct;
+        }
         var names = new ArtistNames(track.Artist);
         foreach (var (title, artist) in Searches(track, names, lrclib: false))
         {

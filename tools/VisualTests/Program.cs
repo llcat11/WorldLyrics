@@ -27,6 +27,7 @@ static class Program
         Release0212.Run();
         CompanionBoardTests.Run();
         LyricLookupTests.Run();
+        NeteaseElogTests.Run();
         GalleryTests.Run();
         foreach (string linkedConfig in args)
         {

@@ -177,6 +177,7 @@ public sealed class Configuration : IPluginConfiguration
         return removed;
     }
     public bool UseLrclib = true, UseNetEase, UseQqMusic, Translation = true;
+    public bool UseNeteaseClient = true;
     public string LrcDirectory = "";
     public int OffsetMs;
     public bool Atmosphere = true, Repeat = true, AmbientStars = true;

@@ -1,6 +1,6 @@
 namespace WorldLyrics.Media;
 
-internal sealed record Track(string App, string Title, string Artist, string Album);
+internal sealed record Track(string App, string Title, string Artist, string Album, string Id = "");
 internal sealed record Playback(Track? Track, bool Playing, double Base, double Duration,
                                 double Rate, long Stamp, string Status, long Revision)
 {
